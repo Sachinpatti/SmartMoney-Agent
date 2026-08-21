@@ -13,6 +13,7 @@ import pandas as pd
 from datetime import datetime, timedelta
 from jinja2 import Environment, FileSystemLoader
 from collections import OrderedDict
+from fetch_buildup import fetch_all_buildup, save_buildup_csv
 
 # ─── Configuration ───────────────────────────────────────────────────────────
 
@@ -267,6 +268,16 @@ def generate_report(
     # Compute positions summary
     positions = compute_positions_summary(dates, daily_data)
 
+    # Fetch stock-wise buildup data
+    buildup_data = {}
+    try:
+        buildup_data = fetch_all_buildup()
+        if any(len(v) > 0 for v in buildup_data.values()):
+            save_buildup_csv(buildup_data, dates[0].strftime("%Y-%m-%d"), output_dir)
+    except Exception as e:
+        print(f"  ⚠ Buildup data fetch failed: {e}")
+        buildup_data = {}
+
     # Historical date labels (for column headers)
     hist_dates = []
     for i in range(1, min(4, len(dates))):
@@ -294,6 +305,7 @@ def generate_report(
         hist_dates=hist_dates,
         today_date=dates[0].strftime("%#d-%b") if sys.platform == "win32" 
                    else dates[0].strftime("%-d-%b"),
+        buildup_data=buildup_data,
     )
 
     # Save

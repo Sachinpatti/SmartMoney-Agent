@@ -413,6 +413,167 @@
         .stat-value.positive { color: var(--green); }
         .stat-value.negative { color: var(--red); }
         .stat-value.neutral { color: var(--cyan); }
+
+        /* ─── Buildup Section ─────────────────────────────────────────── */
+        .buildup-section {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 4px 20px 16px;
+        }
+
+        .buildup-section-header {
+            background: linear-gradient(90deg, var(--bg-header) 0%, var(--bg-header-accent) 100%);
+            padding: 10px 14px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            color: var(--cyan);
+            text-transform: uppercase;
+            border: 1px solid var(--border-header);
+            border-radius: var(--radius) var(--radius) 0 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 0;
+        }
+
+        .buildup-section-header .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--cyan);
+            box-shadow: 0 0 6px var(--cyan);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .buildup-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            padding: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-top: none;
+            border-radius: 0 0 var(--radius) var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .buildup-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            transition: box-shadow 0.3s ease;
+            animation: fadeInUp 0.4s ease-out both;
+        }
+
+        .buildup-card:nth-child(1) { animation-delay: 0.35s; }
+        .buildup-card:nth-child(2) { animation-delay: 0.4s; }
+        .buildup-card:nth-child(3) { animation-delay: 0.45s; }
+        .buildup-card:nth-child(4) { animation-delay: 0.5s; }
+
+        .buildup-card:hover {
+            box-shadow: var(--shadow), var(--shadow-glow);
+        }
+
+        .buildup-card-header {
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .buildup-card-header.bullish {
+            background: linear-gradient(90deg, rgba(34, 197, 94, 0.1) 0%, rgba(34, 197, 94, 0.03) 100%);
+        }
+
+        .buildup-card-header.bearish {
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.03) 100%);
+        }
+
+        .buildup-card-header .cat-name {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-primary);
+        }
+
+        .buildup-card-header .bias-badge {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .bias-badge.bullish {
+            color: var(--green);
+            background: rgba(34, 197, 94, 0.12);
+        }
+
+        .bias-badge.bearish {
+            color: var(--red);
+            background: rgba(239, 68, 68, 0.12);
+        }
+
+        .buildup-card table {
+            font-size: 11px;
+        }
+
+        .buildup-card thead th {
+            font-size: 9px;
+            padding: 5px 10px;
+        }
+
+        .buildup-card tbody td {
+            padding: 4px 10px;
+            font-size: 11px;
+        }
+
+        .buildup-card tbody td:first-child {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .buildup-card .no-data-cell {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 20px 10px;
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-style: italic;
+        }
+
+        .buildup-note {
+            margin-top: 12px;
+            padding: 14px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 10px;
+            color: var(--text-muted);
+            line-height: 1.6;
+            box-shadow: var(--shadow);
+            animation: fadeInUp 0.4s ease-out 0.55s both;
+        }
+
+        .buildup-note .note-title {
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            font-size: 10px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        @media (max-width: 900px) {
+            .buildup-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 <body>
@@ -582,10 +743,67 @@
 
     </main>
 
+    <!-- ─── Stock-wise F&O Buildup Section ─────────────────────────── -->
+    {% if buildup_data is defined and buildup_data %}
+    <section class="buildup-section" id="buildup-section">
+        <div class="buildup-section-header">
+            <span class="dot"></span>
+            STOCK-WISE F&O BUILDUP
+        </div>
+        <div class="buildup-grid">
+            {% for cat_name, cat_rows in buildup_data.items() %}
+            <div class="buildup-card" id="buildup-{{ loop.index }}">
+                <div class="buildup-card-header {{ 'bullish' if cat_name in ('Long Buildup', 'Short Covering') else 'bearish' }}">
+                    <span class="cat-name">{{ cat_name }}</span>
+                    <span class="bias-badge {{ 'bullish' if cat_name in ('Long Buildup', 'Short Covering') else 'bearish' }}">
+                        {{ 'BULLISH' if cat_name in ('Long Buildup', 'Short Covering') else 'BEARISH' }}
+                    </span>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Symbol</th>
+                            <th>LTP</th>
+                            <th>Price Chg%</th>
+                            <th>OI Chg%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if cat_rows %}
+                            {% for row in cat_rows[:15] %}
+                            <tr>
+                                <td>{{ row.symbol }}</td>
+                                <td class="val">{{ row.ltp }}</td>
+                                <td class="{{ 'val-positive' if row.price_change_pct|float >= 0 else 'val-negative' }}">
+                                    {{ '%+.2f'|format(row.price_change_pct|float) }}%
+                                </td>
+                                <td class="{{ 'val-positive' if cat_name in ('Long Buildup', 'Short Covering') else 'val-negative' }}">
+                                    {{ '%+.2f'|format(row.oi_change_pct|float) }}%
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="4" class="no-data-cell">No data available</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="buildup-note">
+            <div class="note-title">ℹ About This Data</div>
+            <p>This section shows <strong style="color: var(--text-secondary);">stock-level</strong> bullish/bearish buildup signals based on NSE's own classification (price + OI change). This data is across <strong style="color: var(--text-secondary);">all participants combined</strong> — NSE does not publish FII/DII/Pro breakdown at the individual stock level, only in aggregate (shown in the Participant-wise OI tables above).</p>
+            <p style="margin-top: 4px;"><strong style="color: var(--green);">Long Buildup</strong> = Price ↑ + OI ↑ (fresh longs) · <strong style="color: var(--green);">Short Covering</strong> = Price ↑ + OI ↓ (shorts exiting)</p>
+            <p style="margin-top: 2px;"><strong style="color: var(--red);">Short Buildup</strong> = Price ↓ + OI ↑ (fresh shorts) · <strong style="color: var(--red);">Long Unwinding</strong> = Price ↓ + OI ↓ (longs exiting)</p>
+        </div>
+    </section>
+    {% endif %}
+
     <!-- ─── Footer ──────────────────────────────────────────────────── -->
     <footer class="dashboard-footer">
         Generated on {{ date_str }} · Data source: <a href="https://www.nseindia.com/all-reports" target="_blank">NSE India</a> · 
-        Participant-wise OI (EOD)
+        Participant-wise OI (EOD) · Stock-wise F&O Buildup
     </footer>
 
 </body>
