@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Daily Institutional F&O Data Metric — Participant-wise OI analysis from NSE">
+    <title>{{ title }} — {{ date_str }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* ─── Reset & Base ─────────────────────────────────────────────── */
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #0f1525;
+            --bg-card: #111827;
+            --bg-header: #0c2d5e;
+            --bg-header-accent: #0a3a7a;
+            --bg-row-even: #0d1422;
+            --bg-row-odd: #101829;
+            --bg-row-hover: #1a2744;
+
+            --text-primary: #e8ecf4;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --text-header: #ffffff;
+
+            --green: #22c55e;
+            --green-bg: rgba(34, 197, 94, 0.08);
+            --green-dim: #16a34a;
+            --red: #ef4444;
+            --red-bg: rgba(239, 68, 68, 0.08);
+            --red-dim: #dc2626;
+            --cyan: #06b6d4;
+            --amber: #f59e0b;
+            --purple: #a855f7;
+
+            --border: #1e293b;
+            --border-header: #1e3a5f;
+
+            --radius: 8px;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+            --shadow-glow: 0 0 30px rgba(6, 182, 212, 0.05);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        /* ─── Header ──────────────────────────────────────────────────── */
+        .dashboard-header {
+            background: linear-gradient(135deg, #0c2d5e 0%, #0a1628 50%, #0c2d5e 100%);
+            border-bottom: 1px solid var(--border-header);
+            padding: 20px 32px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dashboard-header::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(ellipse at 50% 0%, rgba(6, 182, 212, 0.08) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        .dashboard-header h1 {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: var(--text-header);
+            text-transform: uppercase;
+            position: relative;
+        }
+
+        .dashboard-header h1 span.accent {
+            color: var(--cyan);
+        }
+
+        .dashboard-header .date {
+            font-size: 13px;
+            color: var(--cyan);
+            margin-top: 4px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            position: relative;
+        }
+
+        .dashboard-header .subtitle {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+            position: relative;
+        }
+
+        /* ─── Layout ──────────────────────────────────────────────────── */
+        .dashboard-body {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 16px;
+            padding: 16px 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* ─── Segment Cards ───────────────────────────────────────────── */
+        .segment-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: box-shadow 0.3s ease;
+        }
+
+        .segment-card:hover {
+            box-shadow: var(--shadow), var(--shadow-glow);
+        }
+
+        .segment-title {
+            background: linear-gradient(90deg, var(--bg-header) 0%, var(--bg-header-accent) 100%);
+            padding: 8px 14px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            color: var(--cyan);
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border-header);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .segment-title .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--cyan);
+            box-shadow: 0 0 6px var(--cyan);
+        }
+
+        /* ─── Tables ──────────────────────────────────────────────────── */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-family: 'JetBrains Mono', 'Consolas', monospace;
+            font-size: 12px;
+        }
+
+        thead th {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            padding: 6px 10px;
+            text-align: right;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+            font-family: 'Inter', sans-serif;
+        }
+
+        thead th:first-child {
+            text-align: left;
+        }
+
+        tbody td {
+            padding: 5px 10px;
+            text-align: right;
+            border-bottom: 1px solid rgba(30, 41, 59, 0.5);
+            white-space: nowrap;
+            transition: background 0.15s ease;
+        }
+
+        tbody td:first-child {
+            text-align: left;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 11px;
+            letter-spacing: 0.3px;
+        }
+
+        tbody tr:nth-child(even) { background: var(--bg-row-even); }
+        tbody tr:nth-child(odd) { background: var(--bg-row-odd); }
+        tbody tr:hover { background: var(--bg-row-hover); }
+
+        /* ─── Value Styling ───────────────────────────────────────────── */
+        .val { color: var(--text-primary); font-weight: 500; }
+
+        .val-positive {
+            color: var(--green);
+            font-weight: 600;
+        }
+
+        .val-negative {
+            color: var(--red);
+            font-weight: 600;
+        }
+
+        .action-cell {
+            font-size: 11px;
+        }
+
+        .action-cell .label {
+            font-family: 'Inter', sans-serif;
+            font-size: 9px;
+            font-weight: 500;
+            opacity: 0.7;
+            margin-right: 2px;
+        }
+
+        .net-flow {
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        .hist-val {
+            color: var(--text-secondary);
+            font-size: 11px;
+        }
+
+        .hist-val.positive { color: var(--green-dim); }
+        .hist-val.negative { color: var(--red-dim); }
+
+        /* ─── Participant Badges ──────────────────────────────────────── */
+        td.ptype-cell {
+            position: relative;
+            padding-left: 18px;
+        }
+
+        td.ptype-cell::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 14px;
+            border-radius: 2px;
+        }
+
+        tr[data-type="Client"] td.ptype-cell::before { background: var(--cyan); }
+        tr[data-type="DII"] td.ptype-cell::before { background: var(--amber); }
+        tr[data-type="FII"] td.ptype-cell::before { background: var(--purple); }
+        tr[data-type="Pro"] td.ptype-cell::before { background: var(--green); }
+
+        /* ─── Right Panel: Positions ──────────────────────────────────── */
+        .positions-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .positions-title {
+            background: linear-gradient(90deg, #1a3a1a 0%, #0a2810 100%);
+            padding: 10px 14px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--green);
+            text-transform: uppercase;
+            border-bottom: 1px solid rgba(34, 197, 94, 0.2);
+            text-align: center;
+        }
+
+        .positions-table thead th {
+            font-size: 9px;
+            padding: 5px 8px;
+        }
+
+        .positions-table tbody td {
+            padding: 3px 8px;
+            font-size: 11px;
+        }
+
+        .positions-table tbody td:first-child {
+            font-size: 10px;
+        }
+
+        .action-bought {
+            color: var(--green);
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            font-size: 10px;
+        }
+
+        .action-sold {
+            color: var(--red);
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            font-size: 10px;
+        }
+
+        .instrument-cell {
+            color: var(--text-secondary);
+            font-family: 'Inter', sans-serif;
+            font-size: 10px;
+        }
+
+        /* ─── Segment Separator in Positions Table ────────────────────── */
+        .positions-table tr.segment-separator td {
+            background: var(--bg-secondary);
+            padding: 0;
+            height: 1px;
+            border: none;
+        }
+
+        /* ─── Footer ──────────────────────────────────────────────────── */
+        .dashboard-footer {
+            text-align: center;
+            padding: 16px 20px;
+            font-size: 10px;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border);
+        }
+
+        .dashboard-footer a {
+            color: var(--cyan);
+            text-decoration: none;
+        }
+
+        /* ─── Print Styles ────────────────────────────────────────────── */
+        @media print {
+            body { background: #000; }
+            .dashboard-body { padding: 8px; gap: 8px; }
+            .segment-card, .positions-card { box-shadow: none; }
+        }
+
+        /* ─── Responsive ──────────────────────────────────────────────── */
+        @media (max-width: 1200px) {
+            .dashboard-body {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ─── Animations ──────────────────────────────────────────────── */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .segment-card, .positions-card {
+            animation: fadeInUp 0.4s ease-out both;
+        }
+
+        .segment-card:nth-child(1) { animation-delay: 0.05s; }
+        .segment-card:nth-child(2) { animation-delay: 0.1s; }
+        .segment-card:nth-child(3) { animation-delay: 0.15s; }
+        .segment-card:nth-child(4) { animation-delay: 0.2s; }
+        .segment-card:nth-child(5) { animation-delay: 0.25s; }
+        .segment-card:nth-child(6) { animation-delay: 0.3s; }
+
+        /* ─── Pulse dot ──────────────────────────────────────────────── */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .segment-title .dot { animation: pulse 2s ease-in-out infinite; }
+
+        /* ─── Ticker / Stats Bar ──────────────────────────────────────── */
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            padding: 8px 20px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            font-size: 11px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-family: 'Inter', sans-serif;
+            font-size: 10px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-weight: 600;
+        }
+
+        .stat-value.positive { color: var(--green); }
+        .stat-value.negative { color: var(--red); }
+        .stat-value.neutral { color: var(--cyan); }
+    </style>
+</head>
+<body>
+
+    <!-- ─── Header ──────────────────────────────────────────────────── -->
+    <header class="dashboard-header">
+        <h1><span class="accent">⬡</span> {{ title }}</h1>
+        <div class="date">Date: {{ date_str }}</div>
+        <div class="subtitle">{{ subtitle }}</div>
+    </header>
+
+    <!-- ─── Stats Bar ───────────────────────────────────────────────── -->
+    <div class="stats-bar">
+        {% set ns = namespace(total_long=0, total_short=0) %}
+        {% for seg_name, rows in segment_tables.items() %}
+            {% for row in rows %}
+                {% set ns.total_long = ns.total_long + row.long_action %}
+                {% set ns.total_short = ns.total_short + row.short_action %}
+            {% endfor %}
+        {% endfor %}
+        {% set total_net = ns.total_long - ns.total_short %}
+        <div class="stat-item">
+            <span class="stat-label">Total Long Action</span>
+            <span class="stat-value {{ 'positive' if ns.total_long >= 0 else 'negative' }}">{{ ns.total_long | signed }}</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Total Short Action</span>
+            <span class="stat-value {{ 'negative' if ns.total_short > 0 else 'positive' }}">{{ ns.total_short | signed }}</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Net Market Flow</span>
+            <span class="stat-value {{ 'positive' if total_net >= 0 else 'negative' }}">{{ total_net | signed }}</span>
+        </div>
+        <div class="stat-item">
+            <span class="stat-label">Data Points</span>
+            <span class="stat-value neutral">{{ segment_tables | length }} segments × 4 participants</span>
+        </div>
+    </div>
+
+    <!-- ─── Dashboard Body ──────────────────────────────────────────── -->
+    <main class="dashboard-body">
+
+        <!-- Left Panel: Segment Tables -->
+        <div class="left-panel">
+            {% for seg_name, rows in segment_tables.items() %}
+            <div class="segment-card" id="segment-{{ loop.index }}">
+                <div class="segment-title">
+                    <span class="dot"></span>
+                    {{ seg_name }}
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Longs</th>
+                            <th>Long Action</th>
+                            <th>Shorts</th>
+                            <th>Short Action</th>
+                            <th>Net Flow</th>
+                            {% for hd in hist_dates %}
+                            <th>{{ hd }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr data-type="{{ row.type }}">
+                            <td class="ptype-cell">{{ row.type }}</td>
+                            <td class="val">{{ row.longs | fmt }}</td>
+                            <td class="action-cell {{ 'val-positive' if row.long_action >= 0 else 'val-negative' }}">
+                                <span class="label">{{ '+Longs' if row.long_action >= 0 else '-Longs' }}</span>
+                                ({{ row.long_action | signed }})
+                            </td>
+                            <td class="val">{{ row.shorts | fmt }}</td>
+                            <td class="action-cell {{ 'val-negative' if row.short_action > 0 else 'val-positive' }}">
+                                <span class="label">{{ '+Shorts' if row.short_action >= 0 else '-Shorts' }}</span>
+                                ({{ row.short_action | signed }})
+                            </td>
+                            <td class="net-flow {{ 'val-positive' if row.net_flow >= 0 else 'val-negative' }}">
+                                {{ row.net_flow | signed }}
+                            </td>
+                            {% for h in row.hist %}
+                            <td class="hist-val {{ 'positive' if h is not none and h >= 0 else 'negative' if h is not none else '' }}">
+                                {{ h | signed if h is not none else '—' }}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Right Panel: Positions Bought / Sold Today -->
+        <div class="right-panel">
+            <div class="positions-card">
+                <div class="positions-title">
+                    ⚡ Positions Bought / Sold Today (Net Shifts)
+                </div>
+                <table class="positions-table">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Action</th>
+                            <th>Instrument</th>
+                            <th>Net Qty</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set ns2 = namespace(prev_instrument='') %}
+                        {% for pos in positions %}
+                            {% if pos.instrument != ns2.prev_instrument and not loop.first %}
+                            <tr class="segment-separator"><td colspan="4"></td></tr>
+                            {% endif %}
+                            <tr data-type="{{ pos.type }}">
+                                <td class="ptype-cell">{{ pos.type }}</td>
+                                <td class="{{ 'action-bought' if pos.action == 'Bought Net' else 'action-sold' }}">
+                                    {{ pos.action }}
+                                </td>
+                                <td class="instrument-cell">{{ pos.instrument }}</td>
+                                <td class="{{ 'val-positive' if pos.net_qty >= 0 else 'val-negative' }}">
+                                    {{ pos.net_qty | signed }}
+                                </td>
+                            </tr>
+                            {% set ns2.prev_instrument = pos.instrument %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Legend -->
+            <div class="segment-card" style="padding: 14px; font-size: 11px;">
+                <div style="font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; font-size: 10px; letter-spacing: 1px; text-transform: uppercase;">
+                    Participant Legend
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="width: 10px; height: 10px; border-radius: 2px; background: var(--cyan);"></span>
+                        <span style="color: var(--text-secondary);"><strong style="color: var(--text-primary);">Client</strong> — Retail</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="width: 10px; height: 10px; border-radius: 2px; background: var(--amber);"></span>
+                        <span style="color: var(--text-secondary);"><strong style="color: var(--text-primary);">DII</strong> — Domestic Inst.</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="width: 10px; height: 10px; border-radius: 2px; background: var(--purple);"></span>
+                        <span style="color: var(--text-secondary);"><strong style="color: var(--text-primary);">FII</strong> — Foreign Inst.</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="width: 10px; height: 10px; border-radius: 2px; background: var(--green);"></span>
+                        <span style="color: var(--text-secondary);"><strong style="color: var(--text-primary);">Pro</strong> — Proprietary</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Info -->
+            <div class="segment-card" style="padding: 14px; font-size: 10px; color: var(--text-muted); line-height: 1.6;">
+                <div style="font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; font-size: 10px; letter-spacing: 1px; text-transform: uppercase;">
+                    ℹ About This Data
+                </div>
+                <p>Data sourced from NSE's official Participant-wise Open Interest reports (EOD). All values represent <strong style="color: var(--text-secondary);">number of contracts</strong>.</p>
+                <p style="margin-top: 4px;"><strong style="color: var(--text-secondary);">Net Flow</strong> = Long Action − Short Action. Positive = bullish positioning.</p>
+                <p style="margin-top: 4px;"><strong style="color: var(--text-secondary);">Action</strong> = Day-over-day change in positions.</p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ─── Footer ──────────────────────────────────────────────────── -->
+    <footer class="dashboard-footer">
+        Generated on {{ date_str }} · Data source: <a href="https://www.nseindia.com/all-reports" target="_blank">NSE India</a> · 
+        Participant-wise OI (EOD)
+    </footer>
+
+</body>
+</html>
