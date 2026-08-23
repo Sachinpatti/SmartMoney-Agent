@@ -159,28 +159,21 @@ def compute_segment_table(
         row["short_action"] = short_chg
         row["net_flow"] = long_chg - short_chg
 
-        # Historical net flows for past trading days
-        hist_flows = []
-        for i in range(1, len(dates)):
+        # Historical net positions (longs - shorts) for each day, starting from today
+        hist_positions = []
+        for i in range(0, len(dates)):
             d = dates[i]
-            d_prev_idx = i + 1
-            if d_prev_idx < len(dates):
-                d_prev = dates[d_prev_idx]
-                df_d = daily_data.get(d)
-                df_dp = daily_data.get(d_prev)
-                if df_d is not None and df_dp is not None and ptype in df_d.index and ptype in df_dp.index:
-                    l_chg = int(df_d.loc[ptype, long_col]) - int(df_dp.loc[ptype, long_col])
-                    s_chg = int(df_d.loc[ptype, short_col]) - int(df_dp.loc[ptype, short_col])
-                    hist_flows.append(l_chg - s_chg)
-                else:
-                    hist_flows.append(None)
+            df_d = daily_data.get(d)
+            if df_d is not None and ptype in df_d.index:
+                net_pos = int(df_d.loc[ptype, long_col]) - int(df_d.loc[ptype, short_col])
+                hist_positions.append(net_pos)
             else:
-                hist_flows.append(None)
+                hist_positions.append(None)
 
-        # We want up to 3 historical columns
-        while len(hist_flows) < 3:
-            hist_flows.append(None)
-        row["hist"] = hist_flows[:3]
+        # We want up to 3 historical columns (today + 2 prior days)
+        while len(hist_positions) < 3:
+            hist_positions.append(None)
+        row["hist"] = hist_positions[:3]
 
         rows.append(row)
     return rows
@@ -278,9 +271,9 @@ def generate_report(
         print(f"  ⚠ Buildup data fetch failed: {e}")
         buildup_data = {}
 
-    # Historical date labels (for column headers)
+    # Historical date labels (for column headers) — today + 2 prior days
     hist_dates = []
-    for i in range(1, min(4, len(dates))):
+    for i in range(0, min(3, len(dates))):
         hist_dates.append(dates[i].strftime("%-d-%b") if sys.platform != "win32" 
                           else dates[i].strftime("%#d-%b"))
 
